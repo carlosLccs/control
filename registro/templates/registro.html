@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Título centrado -->
+    <h1 class="text-center mb-4">Registro de Visitante</h1>
+    
+    <!-- Mensaje de éxito -->
+    {% if messages %}
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <ul class="messages list-unstyled">
+                {% for message in messages %}
+                <li{% if message.tags %} class="alert alert-{{ message.tags }}"{% endif %}>{{ message }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="row">
+            <!-- Columna izquierda - Datos del visitante -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Datos del Visitante</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Nombre y Apellido -->
+                        <div class="form-group mb-3">
+                            <label for="id_nombre_apellido" class="form-label">Nombre y Apellido</label>
+                            {{ form.nombre_apellido|add_class:"form-control" }}
+                        </div>
+                        
+                        <!-- Cédula de Identidad -->
+                        <div class="form-group mb-3">
+                            <label for="id_cedula" class="form-label">Cédula de Identidad</label>
+                            {{ form.cedula|add_class:"form-control" }}
+                        </div>
+                        
+                        <!-- Número de Celular -->
+                        <div class="form-group mb-3">
+                            <label for="id_numero_celular" class="form-label">Número de Celular</label>
+                            {{ form.numero_celular|add_class:"form-control" }}
+                        </div>
+                        
+                        <!-- Piso -->
+                        <div class="form-group mb-3">
+                            <label for="id_piso" class="form-label">Piso</label>
+                            {{ form.piso|add_class:"form-select" }}
+                        </div>
+                        
+                        <!-- Dirección -->
+                        <div class="form-group mb-3">
+                            <label for="id_direccion" class="form-label">Dirección</label>
+                            {{ form.direccion|add_class:"form-select" }}
+                        </div>
+                        
+                        <!-- Observación -->
+                        <div class="form-group mb-3">
+                            <label for="id_observacion" class="form-label">Observación</label>
+                            {{ form.observacion|add_class:"form-control"|attr:"rows:3" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Columna derecha - Fecha y Foto -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Información Adicional</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Fecha actual -->
+                        <div class="mb-4 p-3 bg-light rounded">
+                            <h6 class="text-center">Fecha y Hora Actual</h6>
+                            <p id="fecha-actual" class="text-center fs-5 fw-bold"></p>
+                        </div>
+                        
+                        <!-- Cámara y foto -->
+                        <div class="text-center">
+                            <div id="camera-container" class="mx-auto mb-3" style="width: 320px; height: 240px; overflow: hidden; border: 2px solid #dee2e6; border-radius: 8px;">
+                                <video id="video" autoplay class="w-100 h-100" style="object-fit: cover;"></video>
+                                <canvas id="canvas" style="display:none;"></canvas>
+                                <img id="fotoPreview" src="" alt="Foto Tomada" class="w-100 h-100" style="display: none; object-fit: cover; position: absolute; top: 0; left: 0;">
+                            </div>
+                            
+                            <div class="d-flex justify-content-center gap-2 mb-3">
+                                <button type="button" onclick="tomarFoto()" class="btn btn-success">
+                                    <i class="bi bi-camera"></i> Tomar Foto
+                                </button>
+                                <button type="button" onclick="reiniciarCamara()" id="btnReiniciar" class="btn btn-warning" style="display: none;">
+                                    <i class="bi bi-arrow-repeat"></i> Otra Foto
+                                </button>
+                            </div>
+                            
+                            <input type="hidden" name="foto" id="fotoInput">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Botón de guardar -->
+        <div class="text-center mt-3">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="bi bi-save"></i> Guardar Registro
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Script para la cámara -->
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const fotoInput = document.getElementById('fotoInput');
+    const fotoPreview = document.getElementById('fotoPreview');
+    const btnReiniciar = document.getElementById('btnReiniciar');
+
+    let stream;
+
+    // Solicitar acceso a la cámara
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(s => {
+            stream = s;
+            video.srcObject = stream;
+        })
+        .catch(err => {
+            alert("No se pudo acceder a la cámara. Por favor, revise los permisos.");
+            console.error(err);
+        });
+
+    function tomarFoto() {
+        const context = canvas.getContext('2d');
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const dataURL = canvas.toDataURL('image/png');
+
+        fotoInput.value = dataURL;
+        fotoPreview.src = dataURL;
+        fotoPreview.style.display = 'block';
+        video.style.display = 'none';
+
+        // Mostrar botón de reiniciar
+        btnReiniciar.style.display = 'inline-block';
+    }
+
+    function reiniciarCamara() {
+        // Detener la transmisión actual
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+
+        // Reiniciar cámara
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(s => {
+                stream = s;
+                video.srcObject = stream;
+                video.style.display = 'block';
+                fotoPreview.style.display = 'none';
+                fotoInput.value = '';
+                btnReiniciar.style.display = 'none';
+            });
+    }
+</script>
+
+<!-- Script para las direcciones dinámicas -->
+<script>
+function actualizarDirecciones() {
+    const piso = document.getElementById('id_piso').value;
+    const direccionSelect = document.getElementById('id_direccion');
+    
+    // Limpiar opciones actuales
+    direccionSelect.innerHTML = '';
+    
+    // Agregar opción por defecto
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.text = 'Seleccione una dirección';
+    direccionSelect.appendChild(defaultOption);
+    
+    // Agregar nuevas opciones según el piso seleccionado
+    if (piso === 'PB') {
+        agregarOpcion(direccionSelect, 'atencion_contribuyente', 'Atención al Contribuyente');
+    } else if (piso === '1') {
+        agregarOpcion(direccionSelect, 'informatica', 'Informática');
+    } else if (piso === '2') {
+        agregarOpcion(direccionSelect, 'supra', 'Supra');
+        agregarOpcion(direccionSelect, 'planificacion', 'Planificación y Presupuesto');
+    } else if (piso === '3') {
+        agregarOpcion(direccionSelect, 'despacho', 'Despacho');
+        agregarOpcion(direccionSelect, 'consultoria', 'Consultoría Jurídica');
+    } else if (piso === '4') {
+        agregarOpcion(direccionSelect, 'solvencia', 'Solvencia');
+        agregarOpcion(direccionSelect, 'recaudacion', 'Recaudación');
+        agregarOpcion(direccionSelect, 'contribuyente_especial', 'Contribuyente Especial');
+        agregarOpcion(direccionSelect, 'concilacion', 'Concilación');
+        agregarOpcion(direccionSelect, 'cancelar_impuesto', 'Cancelar Impuesto');
+    } else if (piso === '5') {
+        agregarOpcion(direccionSelect, 'administracion', 'Administración');
+        agregarOpcion(direccionSelect, 'comunicacion_social', 'Comunicación Social');
+    } else if (piso === '6') {
+        agregarOpcion(direccionSelect, 'rrhh', 'Recursos Humanos');
+        agregarOpcion(direccionSelect, 'tecnologia', 'Tecnología');
+    } else if (piso === '7') {
+        agregarOpcion(direccionSelect, 'prueba', 'Prueba');
+    } else if (piso === '8') {
+        agregarOpcion(direccionSelect, 'policia_caracas', 'Policía de Caracas');
+        agregarOpcion(direccionSelect, 'bienes_municipales', 'Bienes Municipales');
+    } else if (piso === '9') {
+        agregarOpcion(direccionSelect, 'transcaracas', 'Transcaracas');
+        agregarOpcion(direccionSelect, 'servicios_generales', 'Servicios Generales');
+    } else if (piso === '10') {
+        agregarOpcion(direccionSelect, 'imgrad', 'IMGRAD');
+    } else if (piso === 'PH') {
+        agregarOpcion(direccionSelect, 'consultoria_juridica', 'Consultoría Jurídica');
+    }
+}
+
+function agregarOpcion(selectElement, value, text) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.text = text;
+    selectElement.appendChild(option);
+}
+
+// Inicializar al cargar la página y cuando cambie el piso
+document.addEventListener('DOMContentLoaded', function() {
+    actualizarDirecciones();
+    document.getElementById('id_piso').addEventListener('change', actualizarDirecciones);
+});
+</script>
+
+<!-- Script para mostrar fecha actual -->
+<script>
+    function actualizarFecha() {
+        const fechaElement = document.getElementById('fecha-actual');
+        const ahora = new Date();
+        const opciones = { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        };
+        fechaElement.textContent = ahora.toLocaleDateString('es-ES', opciones);
+    }
+    
+    // Actualizar inmediatamente y cada segundo
+    actualizarFecha();
+    setInterval(actualizarFecha, 1000);
+</script>
+
+<!-- Estilos adicionales -->
+<style>
+    .form-group label {
+        font-weight: 500;
+    }
+    
+    #camera-container {
+        position: relative;
+    }
+    
+    .messages .alert {
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}

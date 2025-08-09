@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <!-- Título -->
+    <h2 class="text-center mb-4">Búsqueda de Visitantes</h2>
+    
+    <!-- Formulario de búsqueda -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Filtros de Búsqueda</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-6">
+                    <label for="fecha_inicio" class="form-label">Fecha inicio</label>
+                    <input type="date" name="fecha_inicio" id="fecha_inicio" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label for="fecha_fin" class="form-label">Fecha fin</label>
+                    <input type="date" name="fecha_fin" id="fecha_fin" class="form-control">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Buscar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Resultados -->
+    {% if resultados %}
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Resultados ({{ resultados.count }})</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Foto</th>
+                            <th>Nombre</th>
+                            <th>Cédula</th>
+                            <th>Fecha/Hora</th>
+                            <th>Celular</th>
+                            <th>Piso</th>
+                            <th>Dirección</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in resultados %}
+                        <tr>
+                            <td>
+                                <img src="{{ v.foto.url }}" class="img-thumbnail rounded-circle" width="200" height="200" style="object-fit: cover;" alt="Foto de {{ v.nombre_apellido }}">
+                            </td>
+                            <td class="align-middle">{{ v.nombre_apellido }}</td>
+                            <td class="align-middle">{{ v.cedula }}</td>
+                            <td class="align-middle">
+                                <small>{{ v.fecha }}<br>{{ v.hora }}</small>
+                            </td>
+                            <td class="align-middle">{{ v.numero_celular }}</td>
+                            <td class="align-middle">{{ v.get_piso_display }}</td>
+                            <td class="align-middle">{{ v.direccion }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Estilos adicionales -->
+<style>
+    .img-thumbnail {
+        width: 200px;
+        height: 200px;
+        object-fit: cover;
+    }
+    
+    th {
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    
+    td {
+        vertical-align: middle;
+    }
+    
+    @media (max-width: 768px) {
+        .img-thumbnail {
+            width: 100px;
+            height: 100px;
+        }
+    }
+</style>
+{% endblock %}
